@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>见字如面</title>
+<style>
+  :root{ --paper:#f7f1e6; --ink:#3a342c; --accent:#a8734a; }
+  *{box-sizing:border-box}
+  html,body{min-height:100%;margin:0}
+  body{
+    font-family:"Songti SC","Noto Serif SC","STSong",serif;
+    background:radial-gradient(circle at 50% 30%, #fbf6ec 0%, #efe5d3 60%, #e5d8c3 100%);
+    color:var(--ink);
+    display:flex; align-items:center; justify-content:center;
+    padding:24px;
+  }
+  .card{
+    width:min(420px,100%);
+    background:rgba(255,252,245,.88);
+    border:1px solid rgba(168,115,74,.25);
+    border-radius:20px;
+    padding:38px 28px 30px;
+    box-shadow:0 24px 60px rgba(94,67,40,.18);
+    text-align:center;
+    position:relative;
+    overflow:hidden;
+  }
+  .card:before{content:""; position:absolute; inset:10px; border:1px solid rgba(168,115,74,.18); border-radius:14px; pointer-events:none}
+  .seal{
+    width:52px;height:52px;border-radius:50%;
+    border:1px solid rgba(168,115,74,.55);
+    color:#a8734a; display:flex;align-items:center;justify-content:center;
+    font-size:22px; margin:0 auto 18px; letter-spacing:2px;
+  }
+  h1{font-weight:500; font-size:24px; letter-spacing:.25em; margin:0 0 8px; padding-left:.25em}
+  .sub{font-size:13px; letter-spacing:.35em; color:#8b7b68; margin:0 0 28px; padding-left:.35em}
+  .play{
+    width:84px;height:84px;border-radius:50%; border:none; cursor:pointer;
+    background:linear-gradient(145deg,#c08a5e,#a8734a);
+    color:#fff; display:flex;align-items:center;justify-content:center;
+    margin:0 auto 16px; box-shadow:0 12px 26px rgba(168,115,74,.35);
+    transition:transform .15s ease;
+  }
+  .play:active{transform:scale(.96)}
+  .play svg{width:30px;height:30px;fill:#fff}
+  .hint{font-size:13px; color:#8b7b68; letter-spacing:.12em; min-height:1.4em}
+  .bar{width:100%; height:3px; background:rgba(168,115,74,.18); border-radius:9px; margin:26px 0 12px; overflow:hidden}
+  .bar i{display:block;height:100%;width:0%;background:#a8734a;transition:width .1s linear}
+  .time{display:flex;justify-content:space-between;font-size:11px;color:#a08e78;letter-spacing:.08em}
+  .foot{margin-top:26px;font-size:13px;letter-spacing:.2em;color:#8b7b68;line-height:2}
+  @media (prefers-reduced-motion: reduce){ .play,.bar i{transition:none} }
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="seal">信</div>
+    <h1>见字如面</h1>
+    <p class="sub">一封想让你听见的信</p>
+    <button id="play" class="play" aria-label="播放">
+      <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+    </button>
+    <p id="hint" class="hint">轻点播放</p>
+    <div class="bar"><i id="progress"></i></div>
+    <div class="time"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+    <audio id="audio" src="voice.mp3" preload="metadata"></audio>
+    <div class="foot">早安，午安，晚安。</div>
+  </main>
+<script>
+  const audio = document.getElementById('audio');
+  const btn = document.getElementById('play');
+  const hint = document.getElementById('hint');
+  const progress = document.getElementById('progress');
+  const cur = document.getElementById('cur');
+  const dur = document.getElementById('dur');
+  const icon = btn.querySelector('svg');
+  function fmt(t){ if(!isFinite(t)) return '0:00'; const m=Math.floor(t/60), s=Math.floor(t%60); return m+':'+String(s).padStart(2,'0'); }
+  btn.addEventListener('click', function(){
+    if(audio.paused){ audio.play().catch(function(){ hint.textContent='声音还没准备好'; }); }
+    else { audio.pause(); }
+  });
+  audio.addEventListener('play', function(){ hint.textContent='正在播放'; icon.innerHTML='<rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/>'; });
+  audio.addEventListener('pause', function(){ hint.textContent='已暂停'; icon.innerHTML='<path d="M8 5v14l11-7z"/>'; });
+  audio.addEventListener('ended', function(){ hint.textContent='听完了，谢谢你'; icon.innerHTML='<path d="M8 5v14l11-7z"/>'; progress.style.width='100%'; });
+  audio.addEventListener('loadedmetadata', function(){ dur.textContent=fmt(audio.duration); });
+  audio.addEventListener('timeupdate', function(){ if(audio.duration){ progress.style.width=(audio.currentTime/audio.duration*100)+'%'; cur.textContent=fmt(audio.currentTime); } });
+  audio.addEventListener('error', function(){ hint.textContent='声音还没上传'; });
+</script>
+</body>
+</html>
