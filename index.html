@@ -63,7 +63,7 @@
     <p id="hint" class="hint">轻点播放</p>
     <div class="bar"><i id="progress"></i></div>
     <div class="time"><span id="cur">0:00</span><span id="dur">0:00</span></div>
-    <audio id="audio" src="voice.mp3" preload="metadata"></audio>
+    <audio id="audio" src="voice.mp3" preload="auto" playsinline webkit-playsinline></audio>
     <div class="foot">早安，午安，晚安。</div>
   </main>
 <script>
@@ -85,6 +85,24 @@
   audio.addEventListener('loadedmetadata', function(){ dur.textContent=fmt(audio.duration); });
   audio.addEventListener('timeupdate', function(){ if(audio.duration){ progress.style.width=(audio.currentTime/audio.duration*100)+'%'; cur.textContent=fmt(audio.currentTime); } });
   audio.addEventListener('error', function(){ hint.textContent='声音还没上传'; });
+
+  // 锁屏/通知栏媒体控制（支持的浏览器会显示）
+  if ('mediaSession' in navigator) {
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({ title:'见字如面', artist:'一封想让你听见的信', album:'给 A 的语音信' });
+      navigator.mediaSession.setActionHandler('play', function(){ audio.play(); });
+      navigator.mediaSession.setActionHandler('pause', function(){ audio.pause(); });
+      navigator.mediaSession.setActionHandler('seekbackward', function(){ audio.currentTime = Math.max(0, audio.currentTime - 10); });
+      navigator.mediaSession.setActionHandler('seekforward', function(){ audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 10); });
+      navigator.mediaSession.setActionHandler('seekto', function(d){ if (d.seekTime != null) audio.currentTime = d.seekTime; });
+    } catch(e) {}
+  }
+  // 从后台回来时如果被系统暂停了，提示点一下继续（不自动播放，避免被浏览器拦截）
+  document.addEventListener('visibilitychange', function(){
+    if (!document.hidden && audio.paused && !audio.ended && audio.currentTime > 0) {
+      hint.textContent = '已暂停，点播放继续';
+    }
+  });
 </script>
 </body>
 </html>
