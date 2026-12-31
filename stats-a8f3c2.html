@@ -31,12 +31,15 @@
   .main .lab{font-size:12px; color:#b9ad99; letter-spacing:.1em}
   .stats{margin-top:6px}
   .stat{
-    display:flex; justify-content:space-between; align-items:center;
+    display:flex; justify-content:space-between; align-items:center; gap:12px;
     padding:9px 2px; border-top:1px solid rgba(232,199,138,.10);
     font-size:13px; letter-spacing:.06em;
   }
-  .stat b{font-weight:400; color:#b9ad99}
-  .stat span{color:#ffe0ad; font-size:14px}
+  .stat b{font-weight:400; color:#b9ad99; flex:none}
+  .stat span{color:#ffe0ad; font-size:14px; text-align:right}
+  .sectitle{margin-top:12px; padding-top:12px; font-size:11px; color:#9d9280; letter-spacing:.18em; border-top:1px solid rgba(232,199,138,.18)}
+  .time .stat{border-top:none; padding:7px 2px}
+  .time .stat span{font-size:13px; font-family:ui-monospace,Menlo,Consolas,monospace; letter-spacing:0}
   .sum{margin:10px 0 0; text-align:center; color:#d9c7a8; font-size:13px; letter-spacing:.12em}
   .sum b{color:#ffe6b8; font-weight:500; font-size:16px}
   .row{display:flex; justify-content:center; align-items:center; gap:12px; margin-top:16px}
@@ -64,8 +67,8 @@
     <div class="updated" id="updated"></div>
     <div class="note">
       <b>怎么算的：</b>「打开次数」是页面每被成功打开一次 +1；「听完语音」是音频播放到语音段末尾（元旦快乐约 38 秒处）或整封语音结束；「听完整段」是整条音频播到结尾；「听到一半」是进度到 50%。<br>
-      停留时间只累计页面可见的时间；如果切到别的 App 后台听，停留不算、但声音进度照常记录。<br>
-      同一个人反复打开、反复听都会重复累计；被微信拦截、没能打开的页面不计。这只是页面打开与播放的统计，不是精确的“读完”判定。
+      时间显示的是<b>最近一次</b>发生该动作的时间（本机本地时间）；同一个人反复打开、反复听都会重复累计。<br>
+      停留时间只累计页面可见的时间；切到别的 App 后台听不算停留，但声音进度照常记录。被微信拦截、没能打开的页面不计。这只是页面打开与播放的统计，不能当作 100% 的“读完”判定。
     </div>
   </div>
 <script>
@@ -93,6 +96,13 @@
     return fetch(API + 'get/' + key + '?t=' + Date.now(), {cache:'no-store'})
       .then(function(r){ if (r.status === 404) return 0; if (!r.ok) throw new Error('HTTP ' + r.status); return r.json().then(function(j){ return Number(j.value) || 0; }); });
   }
+  function pad(n){ return (n < 10 ? '0' : '') + n; }
+  function fmtTime(sec){
+    sec = Number(sec) || 0;
+    if (sec <= 0) return '—';
+    var d = new Date(sec * 1000);
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  }
   function fmtSec(s){
     s = Number(s) || 0;
     if (s <= 0) return '—';
@@ -114,23 +124,35 @@
       + row('听到一半', d.half + ' 次')
       + row('停留 ≥1 分钟', d.stay60 + ' 次')
       + row('最长停留', esc(fmtSec(d.maxstay)))
+      + '</div>'
+      + '<div class="sectitle">最近一次时间</div>'
+      + '<div class="stats time">'
+      + row('最近打开', esc(fmtTime(d.lastopen)))
+      + row('最近开始播放', esc(fmtTime(d.lastplay)))
+      + row('最近听完语音', esc(fmtTime(d.lastvoice)))
+      + (page.endKey ? row('最近听完整段', esc(fmtTime(d.lastend))) : '')
       + '</div></div>';
     return html;
   }
   function loadPage(page){
     var base = page.base;
-    var tasks = [
-      getCount(base),
-      getCount(base + '-audio50'),
-      getCount(page.voiceKey),
-      getCount(base + '-stay60'),
-      getCount(base + '-maxstay')
+    var keys = [
+      base,                                   // 0 open
+      base + '-audio50',                      // 1 half
+      page.voiceKey,                          // 2 voice count
+      base + '-stay60',                       // 3 stay60
+      base + '-maxstay',                      // 4 maxstay
+      base + '-lastopen',                     // 5 lastopen
+      base + '-lastplay',                     // 6 lastplay
+      base + '-lastvoice',                    // 7 lastvoice
+      base + '-lastend'                       // 8 lastend
     ];
-    if (page.endKey) tasks.push(getCount(page.endKey));
-    return Promise.all(tasks).then(function(v){
+    if (page.endKey) keys.push(page.endKey); // 9 end count
+    return Promise.all(keys.map(getCount)).then(function(v){
       return {
         open: v[0], half: v[1], voice: v[2], stay60: v[3], maxstay: v[4],
-        end: page.endKey ? v[5] : v[2]
+        lastopen: v[5], lastplay: v[6], lastvoice: v[7], lastend: v[8],
+        end: page.endKey ? v[9] : v[2]
       };
     });
   }
@@ -154,7 +176,7 @@
   }
   document.getElementById('refresh').addEventListener('click', refresh);
   refresh();
-  setInterval(refresh, 60000);
+  setInterval(refresh, 30000);
 </script>
 </body>
 </html>
