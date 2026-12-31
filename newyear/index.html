@@ -251,6 +251,13 @@
     }
   });
 </script>
-<script async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<script>
+  // 静默访问计数：只在后台累加，页面不显示
+  (function(){
+    try {
+      fetch('https://countapi.mileshilliard.com/api/v1/hit/asher-wl-a-letter-2026-newyear?t=' + Date.now(), {cache:'no-store', keepalive:true}).catch(function(){});
+    } catch(e) {}
+  })();
+</script>
 </body>
 </html>
