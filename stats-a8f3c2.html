@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b0a09">
+<title>访问统计 · 后台</title>
+<style>
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; padding:28px 18px;
+    background:radial-gradient(900px 560px at 50% 0%, #27211a 0%, #100d0a 45%, #070605 100%);
+    color:#f5f0e4; font-family:"Songti SC","Noto Serif SC","STSong",serif;
+    display:flex; flex-direction:column; align-items:center;
+  }
+  .wrap{width:min(520px,100%)}
+  h1{font-size:22px; font-weight:500; letter-spacing:.24em; text-align:center; margin:8px 0 6px}
+  .sub{text-align:center; font-size:12px; color:#b9ad99; letter-spacing:.16em; margin:0 0 26px}
+  .cards{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+  .card{
+    background:linear-gradient(165deg, rgba(35,30,24,.9), rgba(16,13,10,.92));
+    border:1px solid rgba(232,199,138,.24); border-radius:16px;
+    padding:20px 14px 18px; text-align:center;
+    box-shadow:0 18px 42px rgba(0,0,0,.45);
+  }
+  .card h2{font-size:14px; font-weight:500; letter-spacing:.14em; margin:0 0 4px; color:#f0dcb8}
+  .card .tag{font-size:11px; color:#9d9280; letter-spacing:.08em; margin-bottom:14px}
+  .num{font-size:40px; line-height:1; font-weight:400; color:#ffe6b8; text-shadow:0 0 22px rgba(255,200,120,.28)}
+  .unit{font-size:11px; color:#b9ad99; margin-top:6px}
+  .sum{margin:18px 0 0; text-align:center; color:#d9c7a8; font-size:13px; letter-spacing:.12em}
+  .sum b{color:#ffe6b8; font-weight:500; font-size:16px}
+  .row{display:flex; justify-content:center; align-items:center; gap:12px; margin-top:22px}
+  button{
+    background:transparent; color:#e8c78a; border:1px solid rgba(232,199,138,.45);
+    border-radius:999px; padding:8px 22px; font-size:13px; letter-spacing:.14em;
+    font-family:inherit; cursor:pointer;
+  }
+  button:active{transform:scale(.97)}
+  .updated{text-align:center; font-size:11px; color:#8d8578; margin-top:10px; min-height:1.4em}
+  .note{
+    margin-top:24px; font-size:11px; line-height:1.9; color:#9d9280;
+    border-top:1px solid rgba(232,199,138,.14); padding-top:14px;
+  }
+  .note b{color:#c8b899; font-weight:500}
+  .err{color:#ffb3a1}
+  @media (max-width:380px){ .cards{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>访问统计</h1>
+    <p class="sub">仅后台可见 · 页面上不显示</p>
+    <div class="cards">
+      <div class="card">
+        <h2>元旦快乐</h2>
+        <div class="tag">语音 + 音乐</div>
+        <div class="num" id="n1">—</div>
+        <div class="unit">次打开</div>
+      </div>
+      <div class="card">
+        <h2>寄往星夜</h2>
+        <div class="tag">语音信</div>
+        <div class="num" id="n2">—</div>
+        <div class="unit">次打开</div>
+      </div>
+    </div>
+    <p class="sum">合计打开 <b id="sum">—</b> 次</p>
+    <div class="row"><button id="refresh">刷新</button></div>
+    <div class="updated" id="updated"></div>
+    <div class="note">
+      <b>怎么算的：</b>页面每被成功打开一次，对应的数字 +1；同一个人反复打开也会重复计；被微信拦截、没能打开的页面不计。<br>
+      这不是精确的扫码次数，只是页面打开次数。
+    </div>
+  </div>
+<script>
+  var API = 'https://countapi.mileshilliard.com/api/v1/get/';
+  var KEYS = {
+    newyear: 'asher-wl-a-letter-2026-newyear',
+    home: 'asher-wl-a-letter-2026-home'
+  };
+  function getCount(key){
+    return fetch(API + key + '?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ if (r.status === 404) return 0; if (!r.ok) throw new Error('HTTP ' + r.status); return r.json().then(function(j){ return Number(j.value) || 0; }); });
+  }
+  function refresh(){
+    document.getElementById('updated').textContent = '读取中…';
+    Promise.all([getCount(KEYS.newyear), getCount(KEYS.home)]).then(function(v){
+      var a = v[0], b = v[1];
+      document.getElementById('n1').textContent = a;
+      document.getElementById('n2').textContent = b;
+      document.getElementById('sum').textContent = a + b;
+      document.getElementById('n1').className = 'num';
+      document.getElementById('n2').className = 'num';
+      var d = new Date();
+      document.getElementById('updated').textContent = '更新于 ' + d.toLocaleString('zh-CN', {hour12:false});
+    }).catch(function(e){
+      document.getElementById('n1').textContent = '—';
+      document.getElementById('n2').textContent = '—';
+      document.getElementById('sum').textContent = '—';
+      document.getElementById('updated').textContent = '读取失败，请检查网络后点「刷新」重试';
+      document.getElementById('updated').className = 'updated err';
+      setTimeout(function(){ document.getElementById('updated').className = 'updated'; }, 4000);
+    });
+  }
+  document.getElementById('refresh').addEventListener('click', refresh);
+  refresh();
+  setInterval(refresh, 60000);
+</script>
+</body>
+</html>
