@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<title>星夜来信</title>
+<title>寄往星夜</title>
 <style>
   :root{
     --ink:#f5f0e4;
@@ -169,7 +169,7 @@
 
   <main class="content">
     <div class="seal">信</div>
-    <h1>星夜来信</h1>
+    <h1>寄往星夜</h1>
     <p class="sub">一封想让你听见的信</p>
     <button id="play" class="play" aria-label="播放">
       <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
@@ -341,7 +341,7 @@
   // 锁屏/通知栏媒体控制（支持的浏览器会显示）
   if ('mediaSession' in navigator) {
     try {
-      navigator.mediaSession.metadata = new MediaMetadata({ title:'星夜来信', artist:'一封想让你听见的信', album:'给 A 的语音信' });
+      navigator.mediaSession.metadata = new MediaMetadata({ title:'寄往星夜', artist:'一封想让你听见的信', album:'给 A 的语音信' });
       navigator.mediaSession.setActionHandler('play', function(){ audio.play(); });
       navigator.mediaSession.setActionHandler('pause', function(){ audio.pause(); });
       navigator.mediaSession.setActionHandler('seekbackward', function(){ audio.currentTime = Math.max(0, audio.currentTime - 10); });
