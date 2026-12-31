@@ -252,12 +252,74 @@
   });
 </script>
 <script>
-  // 静默访问计数：只在后台累加，页面不显示
-  (function(){
-    try {
-      fetch('https://countapi.mileshilliard.com/api/v1/hit/asher-wl-a-letter-2026-newyear?t=' + Date.now(), {cache:'no-store', keepalive:true}).catch(function(){});
-    } catch(e) {}
-  })();
+/* 静默统计：只后台记录，页面不显示任何内容 */
+(function(){
+  var BASE = 'asher-wl-a-letter-2026-newyear';
+  var API = 'https://countapi.mileshilliard.com/api/v1/';
+  var VOICE_DONE = 38.0; // 语音段在 37.8 秒左右结束，之后接音乐
+  function hit(key){
+    try { fetch(API + 'hit/' + key + '?t=' + Date.now(), {cache:'no-store', keepalive:true}).catch(function(){}); } catch(e){}
+  }
+  function setVal(key, val){
+    try { fetch(API + 'set/' + key + '?value=' + encodeURIComponent(val) + '&t=' + Date.now(), {cache:'no-store', keepalive:true}).catch(function(){}); } catch(e){}
+  }
+  hit(BASE);
+
+  // 停留时长：只累计页面可见时间；到阈值各记一次，并记录最长停留
+  var stayMs = 0, lastTick = Date.now(), bestMax = 0, maxLoaded = false, lastPushSec = 0;
+  var sent = {};
+  var thresholds = [10, 60, 180, 300];
+  fetch(API + 'get/' + BASE + '-maxstay?t=' + Date.now(), {cache:'no-store'})
+    .then(function(r){ return r.status === 404 ? null : r.json(); })
+    .then(function(j){ if (j && Number(j.value) > bestMax) bestMax = Number(j.value); })
+    .catch(function(){})
+    .then(function(){ maxLoaded = true; });
+  function tick(){ var t = Date.now(); if (lastTick !== null) stayMs += t - lastTick; lastTick = t; }
+  function pushMax(){
+    if (!maxLoaded) return;
+    var sec = Math.round(stayMs / 1000);
+    if (sec > bestMax) { bestMax = sec; setVal(BASE + '-maxstay', sec); }
+  }
+  function checkStay(){
+    var sec = stayMs / 1000;
+    for (var i = 0; i < thresholds.length; i++){
+      var th = thresholds[i];
+      if (sec >= th && !sent[th]) { sent[th] = true; hit(BASE + '-stay' + th); }
+    }
+    if (sec - lastPushSec >= 10) { lastPushSec = sec; pushMax(); }
+  }
+  setInterval(function(){ if (document.visibilityState === 'visible') { tick(); checkStay(); } }, 2000);
+  document.addEventListener('visibilitychange', function(){
+    if (document.visibilityState === 'hidden') { tick(); lastTick = null; pushMax(); }
+    else { lastTick = Date.now(); }
+  });
+  window.addEventListener('pagehide', function(){ tick(); lastTick = null; pushMax(); });
+
+  // 音频进度：25% / 50% / 75% / 听完；以及语音段是否听完
+  var audio = document.getElementById('audio');
+  var marks = { 25:false, 50:false, 75:false, end:false };
+  var voiceMarked = false;
+  function checkAudio(){
+    if (!audio) return;
+    var dur = audio.duration;
+    if (!dur || !isFinite(dur)) return;
+    var t = audio.currentTime || 0;
+    var f = t / dur;
+    if (f >= 0.25 && !marks[25]) { marks[25] = true; hit(BASE + '-audio25'); }
+    if (f >= 0.50 && !marks[50]) { marks[50] = true; hit(BASE + '-audio50'); }
+    if (f >= 0.75 && !marks[75]) { marks[75] = true; hit(BASE + '-audio75'); }
+    if (f >= 0.98 && !marks.end) { marks.end = true; hit(BASE + '-audioend'); }
+    if (t >= VOICE_DONE && !voiceMarked) { voiceMarked = true; hit(BASE + '-voicedone'); }
+  }
+  if (audio){
+    audio.addEventListener('timeupdate', checkAudio);
+    audio.addEventListener('ended', function(){
+      if (!marks.end) { marks.end = true; hit(BASE + '-audioend'); }
+      if (!voiceMarked) { voiceMarked = true; hit(BASE + '-voicedone'); }
+    });
+    audio.addEventListener('loadedmetadata', checkAudio);
+  }
+})();
 </script>
 </body>
 </html>
