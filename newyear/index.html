@@ -267,6 +267,34 @@
   hit(BASE);
   setVal(BASE + '-lastopen', nowSec());
 
+  // 播放时长统计：从开始播放到暂停/播完算一次，至少 1 秒才计入
+  function addTo(key, delta){
+    fetch(API + 'get/' + key + '?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.status === 404 ? {value:0} : r.json(); })
+      .then(function(j){ setVal(key, (Number(j.value) || 0) + delta); })
+      .catch(function(){});
+  }
+  function raiseMax(key, val){
+    fetch(API + 'get/' + key + '?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.status === 404 ? {value:0} : r.json(); })
+      .then(function(j){ if (val > (Number(j.value) || 0)) setVal(key, val); })
+      .catch(function(){});
+  }
+  function lowerMin(key, val){
+    fetch(API + 'get/' + key + '?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.status === 404 ? {value:0} : r.json(); })
+      .then(function(j){ var cur = Number(j.value) || 0; if (cur === 0 || val < cur) setVal(key, val); })
+      .catch(function(){});
+  }
+  function recordPlay(sec){
+    var s = Math.round(sec);
+    if (s < 1) return;
+    hit(BASE + '-playcount');
+    addTo(BASE + '-playtotal', s);
+    raiseMax(BASE + '-playmax', s);
+    lowerMin(BASE + '-playmin', s);
+  }
+
   // 停留时长：只累计页面可见时间；到阈值各记一次，并记录最长停留
   var stayMs = 0, lastTick = Date.now(), bestMax = 0, maxLoaded = false, lastPushSec = 0;
   var sent = {};
@@ -314,15 +342,26 @@
     if (t >= VOICE_DONE && !voiceMarked) { voiceMarked = true; hit(BASE + '-voicedone'); setVal(BASE + '-lastvoice', nowSec()); }
   }
   if (audio){
-    audio.addEventListener('play', function(){ setVal(BASE + '-lastplay', nowSec()); });
+    var playStart = null;
+    function beginPlay(){ if (playStart === null) playStart = audio.currentTime || 0; }
+    function finishPlay(){
+      if (playStart === null) return;
+      var d = (audio.currentTime || 0) - playStart;
+      playStart = null;
+      if (d >= 1) recordPlay(d);
+    }
+    audio.addEventListener('play', function(){ setVal(BASE + '-lastplay', nowSec()); beginPlay(); });
+    audio.addEventListener('pause', finishPlay);
     audio.addEventListener('timeupdate', checkAudio);
     audio.addEventListener('ended', function(){
       if (!marks.end) { marks.end = true; hit(BASE + '-audioend'); }
       setVal(BASE + '-lastend', nowSec());
       if (!voiceMarked) { voiceMarked = true; hit(BASE + '-voicedone'); }
       setVal(BASE + '-lastvoice', nowSec());
+      finishPlay();
     });
     audio.addEventListener('loadedmetadata', checkAudio);
+    window.addEventListener('pagehide', finishPlay);
   }
 })();
 </script>
